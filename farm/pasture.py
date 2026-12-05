@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from farm.products import Product
+
 Position = tuple[float, float]
+
 WELL_CAPACITY = 5
 WELL_UPGRADED_CAPACITY = 10
 MAX_WELL_LEVEL = 2
+
 
 class Well:
     """Колодец: хранит запас воды для полива травы."""
@@ -51,3 +55,62 @@ class Well:
                 return False
             self._level += 1
             return True
+
+
+GRASS_LIFETIME = 30.0
+PRODUCT_LIFETIME = 20.0
+
+class GrassPatch:
+    """Пучок травы. Исчезает по таймеру, если его никто не съел."""
+
+    def __init__(self, position: Position, lifetime: float = GRASS_LIFETIME) -> None:
+        self.position: Position = position
+        self._remaining: float = lifetime
+        self._eaten: bool = False
+
+    @property
+    def remaining(self) -> float:
+        """Сколько секунд осталось до увядания."""
+        return self._remaining
+
+    @property
+    def is_alive(self) -> bool:
+        """Трава ещё на поле: не увяла и не съедена."""
+        return not self._eaten and self._remaining > 0
+
+    def update(self, dt: float) -> None:
+        """Продвинуть таймер увядания на dt секунд."""
+        if self.is_alive:
+            self._remaining = max(0.0, self._remaining - dt)
+
+    def consume(self) -> bool:
+        """Съесть пучок. False, если его уже нет."""
+        if not self.is_alive:
+            return False
+        self._eaten = True
+        return True
+
+
+class FieldProduct:
+    """Предмет на поле (яйцо или молоко), который ждёт сбора."""
+
+    def __init__(self, product: Product, position: Position,
+                 lifetime: float = PRODUCT_LIFETIME) -> None:
+        self.product: Product = product
+        self.position: Position = position
+        self._remaining: float = lifetime
+
+    @property
+    def remaining(self) -> float:
+        """Сколько секунд осталось до исчезновения."""
+        return self._remaining
+
+    @property
+    def is_alive(self) -> bool:
+        """Предмет ещё лежит на поле."""
+        return self._remaining > 0
+
+    def update(self, dt: float) -> None:
+        """Продвинуть таймер исчезновения на dt секунд."""
+        if self.is_alive:
+            self._remaining = max(0.0, self._remaining - dt)
