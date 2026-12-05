@@ -31,13 +31,6 @@ class Well:
         return self._water > 0
 
     def use(self) -> bool:
-        """Потратить одну порцию воды. False, если вода закончилась."""
-        if self._water <= 0:
-            return False
-        self._water -= 1
-        return True
-
-    def use(self) -> bool:
             """Потратить одну порцию воды. False, если вода закончилась."""
             if self._water <= 0:
                 return False
@@ -46,7 +39,6 @@ class Well:
 
     def refill(self, amount: int = 1) -> int:
             """Добавить воду, но не больше вместимости. Возвращает, сколько добавлено.
-    
             Монеты за воду списывает FarmGame через Economy, колодец только хранит запас.
             """
             added = max(0, min(amount, self.capacity - self._water))
