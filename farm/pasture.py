@@ -114,3 +114,60 @@ class FieldProduct:
         """Продвинуть таймер исчезновения на dt секунд."""
         if self.is_alive:
             self._remaining = max(0.0, self._remaining - dt)
+
+
+GRASS_MIN_DISTANCE = 40.0
+
+class Pasture:
+    """Поле: граница, колодец и трава. Проверяет клики по своей территории."""
+
+    def __init__(self, bounds: tuple[float, float, float, float]) -> None:
+        """bounds — (x, y, ширина, высота) поля в координатах сцены."""
+        self.bounds = bounds
+        self.well = Well()
+        self.grass: list[GrassPatch] = []
+        self.products: list[FieldProduct] = []
+
+    def contains(self, position: Position) -> bool:
+        """Попадает ли точка внутрь поля (границы включены)."""
+        x, y, width, height = self.bounds
+        px, py = position
+        return x <= px <= x + width and y <= py <= y + height
+
+    def has_grass_near(self, position: Position) -> bool:
+        """Есть ли живая трава ближе GRASS_MIN_DISTANCE."""
+        return any(
+            g.is_alive and _distance(g.position, position) < GRASS_MIN_DISTANCE
+            for g in self.grass
+        )
+
+    def can_water(self, position: Position) -> bool:
+        """Можно ли полить: клик в поле, рядом нет травы, в колодце есть вода."""
+        return (
+            self.contains(position)
+            and not self.has_grass_near(position)
+            and self.well.has_water()
+        )
+
+    def water(self, position: Position) -> GrassPatch | None:
+        """Полить землю. При успехе тратит воду и возвращает новый пучок.
+        При любой ошибке (вне поля, рядом трава, нет воды) вода не тратится.
+        """
+        if not self.can_water(position):
+            return None
+        self.well.use()
+        patch = GrassPatch(position)
+        self.grass.append(patch)
+        return patch
+
+    def nearest_grass(self, position: Position) -> GrassPatch | None:
+        """Ближайший живой пучок травы или None, если травы нет."""
+        alive = [g for g in self.grass if g.is_alive]
+        if not alive:
+            return None
+        return min(alive, key=lambda g: _distance(g.position, position))
+
+
+def _distance(a: Position, b: Position) -> float:
+    """Расстояние между двумя точками."""
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5

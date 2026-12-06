@@ -3,8 +3,10 @@ import unittest
 from farm.pasture import (
     WELL_CAPACITY,
     WELL_UPGRADED_CAPACITY,
+    GRASS_MIN_DISTANCE,
     FieldProduct,
     GrassPatch,
+    Pasture,
     Well,
 )
 from farm.products import Product
@@ -102,6 +104,74 @@ class FieldProductTestCase(unittest.TestCase):  # Тесты продукции 
         self.assertTrue(item.is_alive)
         item.update(1)
         self.assertFalse(item.is_alive)
+
+
+class PastureWateringTestCase(unittest.TestCase):  # Тесты полива
+    def setUp(self):
+        self.pasture = Pasture((100, 100, 400, 300))
+
+    def test_contains_inside_and_borders(self):  # Границы поля включены
+        self.assertTrue(self.pasture.contains((300, 200)))
+        self.assertTrue(self.pasture.contains((100, 100)))
+        self.assertTrue(self.pasture.contains((500, 400)))
+
+    def test_contains_outside(self):  # Точка снаружи не попадает
+        self.assertFalse(self.pasture.contains((99, 200)))
+        self.assertFalse(self.pasture.contains((300, 401)))
+
+    def test_water_creates_grass_and_spends_water(self):  # Успешный полив
+        patch = self.pasture.water((200, 200))
+        self.assertIsNotNone(patch)
+        self.assertEqual(patch.position, (200, 200))
+        self.assertEqual(self.pasture.well.water, WELL_CAPACITY - 1)
+        self.assertEqual(len(self.pasture.grass), 1)   
+
+    def test_water_outside_field_fails(self):  # Полив вне поля: вода не тратится
+        self.assertIsNone(self.pasture.water((10, 10)))
+        self.assertEqual(self.pasture.well.water, WELL_CAPACITY)
+        self.assertEqual(self.pasture.grass, [])
+
+    def test_water_near_grass_fails(self):  # Рядом уже есть трава
+        self.pasture.water((200, 200))
+        self.assertIsNone(self.pasture.water((200 + GRASS_MIN_DISTANCE - 1, 200)))
+        self.assertEqual(self.pasture.well.water, WELL_CAPACITY - 1)
+
+    def test_water_at_min_distance_allowed(self):  # На границе дистанции полив разрешён
+        self.pasture.water((200, 200))
+        self.assertIsNotNone(self.pasture.water((200 + GRASS_MIN_DISTANCE, 200)))
+
+    def test_water_without_water_fails(self):  # Нет воды — нет травы
+        for i in range(WELL_CAPACITY):
+            self.assertIsNotNone(self.pasture.water((110 + i * 60, 150)))
+        self.assertEqual(self.pasture.well.water, 0)
+        self.assertIsNone(self.pasture.water((300, 350)))
+        self.assertEqual(len(self.pasture.grass), WELL_CAPACITY)
+
+    def test_withered_grass_does_not_block_watering(self):  # Увядшая трава не мешает
+        patch = self.pasture.water((200, 200))
+        patch.update(1000)
+        self.assertTrue(self.pasture.can_water((200, 200)))
+
+
+class PastureNearestGrassTestCase(unittest.TestCase):  # Тесты поиска травы
+    def setUp(self):
+        self.pasture = Pasture((0, 0, 1000, 1000))
+
+    def test_no_grass_returns_none(self):  # Травы нет
+        self.assertIsNone(self.pasture.nearest_grass((0, 0)))
+
+    def test_returns_closest(self):  # Выбирается ближайший пучок
+        far = self.pasture.water((500, 500))
+        near = self.pasture.water((100, 100))
+        self.assertIs(self.pasture.nearest_grass((90, 90)), near)
+        self.assertIs(self.pasture.nearest_grass((600, 600)), far)
+
+    def test_skips_dead_grass(self):  # Съеденная трава пропускается
+        far = self.pasture.water((500, 500))
+        near = self.pasture.water((100, 100))
+        near.consume()
+        self.assertIs(self.pasture.nearest_grass((90, 90)), far)
+        
 
 if __name__ == "__main__":
     unittest.main()
