@@ -1,29 +1,29 @@
 from .products import Product
 
 
-START_BUDGET = {"easy": 300, "normal": 200, "hard": 100}
+START_BUDGET = {"easy": 500, "normal": 300, "hard": 150}
 DEFAULT_DIFFICULTY = "normal"
 
-# Прайсы на всё
+# Цены на всё
 SELL_PRICES = {
-    Product.EGG: 5,
-    Product.MILK: 8,
-    Product.PASTRY: 15,
-    Product.CHEESE: 20,
+    Product.EGG: 10,
+    Product.MILK: 40,
+    Product.PASTRY: 40,
+    Product.CHEESE: 160,
 }
 
 # Стоимость животных и остального для покупки
-ANIMAL_PRICES = {"chicken": 50, "cow": 120}
-FACTORY_PRICES = {"bakery": 150, "cheese_factory": 200}
+ANIMAL_PRICES = {"chicken": 100, "cow": 500}
+FACTORY_PRICES = {"bakery": 200, "cheese_factory": 800}
 
-# Стоимость воды и баффов
-WATER_PRICE = 10
+# Стоимость воды и улучшений
+WATER_PRICE = 20
 UPGRADE_PRICES = {
-    "warehouse": 100,
-    "truck": 80,
-    "well": 50,
-    "bakery": 120,
-    "cheese_factory": 150,
+    "warehouse": 150,
+    "truck": 300,
+    "well": 300,
+    "bakery": 300,
+    "cheese_factory": 1000,
 }
 
 
