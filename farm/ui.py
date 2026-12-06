@@ -11,7 +11,7 @@ FPS = 60
 
 
 def run(game: FarmGame) -> None:
-    """Открыть игровое окно и обработать его закрытие."""
+    """Открыть игровое окно и обрабатывать действия игрока."""
     pygame.init()
     try:
         screen = pygame.display.set_mode(WINDOW_SIZE)
@@ -21,9 +21,11 @@ def run(game: FarmGame) -> None:
         pygame.display.set_caption("Бесконечная ферма")
         clock = pygame.time.Clock()
         font = pygame.font.SysFont("arial", 26)
+
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
         water_bar = pygame.Rect(well_rect.right + 8, well_rect.top + 8, 12, 56)
+
         bakery_sprite = load_sprite("bakery.png", height=100)
         bakery_rect = bakery_sprite.get_rect(midbottom=(92, 320))
 
@@ -38,9 +40,19 @@ def run(game: FarmGame) -> None:
         sign_text_color = (64, 34, 20)
         bakery_label = sign_font.render("Пекарня", True, sign_text_color)
         cheese_label = sign_font.render("Сыроварня", True, sign_text_color)
+        factory_signs = (
+            (bakery_sign_rect, bakery_label),
+            (cheese_sign_rect, cheese_label),
+        )
+
+        warehouse_sprite = load_sprite("warehouse.png", height=100)
+        warehouse_rect = warehouse_sprite.get_rect(midbottom=(385, 574))
+
+        truck_sprite = load_sprite("truck.png", height=68)
+        truck_rect = truck_sprite.get_rect(midbottom=(550, 574))
+
         main_tuft = load_sprite("grass.png", height=26)
         side_tuft = pygame.transform.scale(main_tuft, (19, 20))
-
         grass_sprite = pygame.Surface((54, 44), pygame.SRCALPHA)
 
         # Задний ряд.
@@ -51,6 +63,7 @@ def run(game: FarmGame) -> None:
         grass_sprite.blit(side_tuft, (0, 18))
         grass_sprite.blit(side_tuft, (35, 22))
         grass_sprite.blit(main_tuft, (14, 18))
+
         running = True
         while running:
             dt = clock.tick(FPS) / 1000.0
@@ -66,6 +79,7 @@ def run(game: FarmGame) -> None:
 
             game.update(dt)
             screen.blit(background, (0, 0))
+
             grass_patches = sorted(
                 game.pasture.grass,
                 key=lambda patch: patch.position[1],
@@ -83,21 +97,16 @@ def run(game: FarmGame) -> None:
             screen.blit(bakery_sprite, bakery_rect)
             screen.blit(cheese_factory_sprite, cheese_factory_rect)
 
-            screen.blit(sign_sprite, bakery_sign_rect)
-            screen.blit(sign_sprite, cheese_sign_rect)
+            for sign_rect, label in factory_signs:
+                screen.blit(sign_sprite, sign_rect)
+                label_rect = label.get_rect(
+                    center=(sign_rect.centerx, sign_rect.top + 14)
+                )
+                screen.blit(label, label_rect)
 
-            screen.blit(
-                bakery_label,
-                bakery_label.get_rect(
-                    center=(bakery_sign_rect.centerx, bakery_sign_rect.top + 14)
-                ),
-            )
-            screen.blit(
-                cheese_label,
-                cheese_label.get_rect(
-                    center=(cheese_sign_rect.centerx, cheese_sign_rect.top + 14)
-                ),
-            )
+            screen.blit(warehouse_sprite, warehouse_rect)
+            screen.blit(truck_sprite, truck_rect)
+
             pygame.draw.rect(screen, (63, 47, 36), water_bar)
 
             fill_height = round(water_bar.height * well.water / well.capacity)
@@ -111,7 +120,6 @@ def run(game: FarmGame) -> None:
                 pygame.draw.rect(screen, (47, 181, 218), fill_rect)
 
             pygame.draw.rect(screen, (34, 26, 19), water_bar, width=2)
-
             pygame.display.flip()
     finally:
         pygame.quit()
