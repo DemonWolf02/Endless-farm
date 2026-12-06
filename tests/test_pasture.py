@@ -3,7 +3,10 @@ import unittest
 from farm.pasture import (
     WELL_CAPACITY,
     WELL_UPGRADED_CAPACITY,
+    GRASS_LIFETIME,
     GRASS_MIN_DISTANCE,
+    PRODUCT_CLICK_RADIUS,
+    PRODUCT_LIFETIME,
     FieldProduct,
     GrassPatch,
     Pasture,
@@ -171,7 +174,60 @@ class PastureNearestGrassTestCase(unittest.TestCase):  # Тесты поиска
         near = self.pasture.water((100, 100))
         near.consume()
         self.assertIs(self.pasture.nearest_grass((90, 90)), far)
-        
+
+
+class PastureProductsTestCase(unittest.TestCase):  # Тесты продукции на поле
+    def setUp(self):
+        self.pasture = Pasture((0, 0, 1000, 1000))
+
+    def test_add_product(self):  # Продукция появляется на поле
+        item = self.pasture.add_product(Product.EGG, (50, 50))
+        self.assertIn(item, self.pasture.products)
+
+    def test_product_at_click(self):  # Находим предмет по клику
+        item = self.pasture.add_product(Product.EGG, (50, 50))
+        self.assertIs(self.pasture.product_at((50 + PRODUCT_CLICK_RADIUS, 50)), item)
+
+    def test_product_at_miss(self):  # Клик мимо предмета
+        self.pasture.add_product(Product.EGG, (50, 50))
+        self.assertIsNone(self.pasture.product_at((50 + PRODUCT_CLICK_RADIUS + 1, 50)))
+
+    def test_product_at_picks_nearest(self):  # При наложении берём ближайший
+        self.pasture.add_product(Product.EGG, (50, 50))
+        milk = self.pasture.add_product(Product.MILK, (60, 50))
+        self.assertIs(self.pasture.product_at((58, 50)), milk)
+
+    def test_remove_product(self):  # Склад принял — предмет убран с поля
+        item = self.pasture.add_product(Product.MILK, (50, 50))
+        self.assertTrue(self.pasture.remove_product(item))
+        self.assertIsNone(self.pasture.product_at((50, 50)))
+
+    def test_remove_missing_product(self):  # Повторное удаление не удаётся
+        item = self.pasture.add_product(Product.MILK, (50, 50))
+        self.pasture.remove_product(item)
+        self.assertFalse(self.pasture.remove_product(item))
+
+    def test_uncollected_product_disappears(self):  # Несобранное исчезает по таймеру
+        self.pasture.add_product(Product.EGG, (50, 50))
+        self.pasture.update(PRODUCT_LIFETIME)
+        self.assertEqual(self.pasture.products, [])
+
+
+class PastureUpdateTestCase(unittest.TestCase):  # Тесты обновления поля
+    def test_grass_withers_and_is_removed(self):  # Трава увядает и убирается
+        pasture = Pasture((0, 0, 1000, 1000))
+        pasture.water((100, 100))
+        pasture.update(GRASS_LIFETIME - 1)
+        self.assertEqual(len(pasture.grass), 1)
+        pasture.update(1)
+        self.assertEqual(pasture.grass, [])
+
+    def test_withering_does_not_refund_water(self):  # Вода после увядания не возвращается
+        pasture = Pasture((0, 0, 1000, 1000))
+        pasture.water((100, 100))
+        pasture.update(GRASS_LIFETIME)
+        self.assertEqual(pasture.well.water, WELL_CAPACITY - 1)
+
 
 if __name__ == "__main__":
     unittest.main()
