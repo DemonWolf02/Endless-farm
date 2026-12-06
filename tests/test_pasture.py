@@ -25,12 +25,13 @@ class WellTestCase(unittest.TestCase):  # Тесты колодца
         well = Well()
         for _ in range(WELL_CAPACITY):
             well.use()
-            self.assertFalse(well.has_water())
-            self.assertFalse(well.use())
-            self.assertEqual(well.water, 0)
+        self.assertFalse(well.has_water())
+        self.assertFalse(well.use())
+        self.assertEqual(well.water, 0)
 
     def test_refill_does_not_exceed_capacity(self):  # Нельзя налить больше вместимости
         well = Well()
+        well.use()
         well.use()
         self.assertEqual(well.refill(10), 2)
         self.assertEqual(well.water, WELL_CAPACITY)
