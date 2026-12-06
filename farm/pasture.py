@@ -167,6 +167,17 @@ class Pasture:
             return None
         return min(alive, key=lambda g: _distance(g.position, position))
 
+    def update(self, dt: float) -> None:
+        """Обновить таймеры и убрать исчезнувшие объекты с поля."""
+        for patch in self.grass:
+            patch.update(dt)
+        self.grass[:] = [patch for patch in self.grass if patch.is_alive]
+
+        for product in self.products:
+            product.update(dt)
+        self.products[:] = [
+            product for product in self.products if product.is_alive
+        ]
 
 def _distance(a: Position, b: Position) -> float:
     """Расстояние между двумя точками."""
