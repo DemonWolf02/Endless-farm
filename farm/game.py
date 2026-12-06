@@ -13,3 +13,7 @@ class FarmGame:
         self.player = player
         self.economy = Economy(difficulty)
         self.pasture = Pasture(PASTURE_BOUNDS)
+
+    def water_at(self, position: tuple[int, int]) -> None:
+        """Передать координаты клика механике полива."""
+        self.pasture.water(position)
