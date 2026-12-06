@@ -138,7 +138,7 @@ class Pasture:
     def has_grass_near(self, position: Position) -> bool:
         """Есть ли живая трава ближе GRASS_MIN_DISTANCE."""
         return any(
-            g.is_alive and _distance(g.position, position) < GRASS_MIN_DISTANCE
+            g.is_alive and distance(g.position, position) < GRASS_MIN_DISTANCE
             for g in self.grass
         )
 
@@ -166,7 +166,7 @@ class Pasture:
         alive = [g for g in self.grass if g.is_alive]
         if not alive:
             return None
-        return min(alive, key=lambda g: _distance(g.position, position))
+        return min(alive, key=lambda g: distance(g.position, position))
 
     def add_product(self, product: Product, position: Position) -> FieldProduct:
         """Положить на поле яйцо или молоко."""
@@ -178,11 +178,11 @@ class Pasture:
         """Предмет под кликом. Если их несколько, берётся ближайший."""
         hits = [
             p for p in self.products
-            if p.is_alive and _distance(p.position, position) <= PRODUCT_CLICK_RADIUS
+            if p.is_alive and distance(p.position, position) <= PRODUCT_CLICK_RADIUS
         ]
         if not hits:
             return None
-        return min(hits, key=lambda p: _distance(p.position, position))
+        return min(hits, key=lambda p: distance(p.position, position))
 
     def remove_product(self, item: FieldProduct) -> bool:
         """Убрать предмет с поля после того, как склад его принял."""
@@ -203,6 +203,6 @@ class Pasture:
             product for product in self.products if product.is_alive
         ]
 
-def _distance(a: Position, b: Position) -> float:
+def distance(a: Position, b: Position) -> float:
     """Расстояние между двумя точками."""
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
