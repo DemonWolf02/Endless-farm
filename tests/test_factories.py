@@ -2,8 +2,6 @@ import unittest
 from farm.factories import Bakery, CheeseFactory
 from farm.warehouse import Warehouse
 from farm.products import Product
-from tests.test_factory_manual import bakery
-
 
 class TestFactory(unittest.TestCase):
     def setUp(self):
