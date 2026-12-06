@@ -24,6 +24,20 @@ def run(game: FarmGame) -> None:
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
         water_bar = pygame.Rect(well_rect.right + 8, well_rect.top + 8, 12, 56)
+        bakery_sprite = load_sprite("bakery.png", height=100)
+        bakery_rect = bakery_sprite.get_rect(midbottom=(92, 320))
+
+        cheese_factory_sprite = load_sprite("cheese_factory.png", height=100)
+        cheese_factory_rect = cheese_factory_sprite.get_rect(midbottom=(868, 320))
+
+        sign_sprite = load_sprite("factory_sign.png", height=40)
+        bakery_sign_rect = sign_sprite.get_rect(midbottom=(92, 360))
+        cheese_sign_rect = sign_sprite.get_rect(midbottom=(868, 360))
+
+        sign_font = pygame.font.SysFont("arial", 16, bold=True)
+        sign_text_color = (64, 34, 20)
+        bakery_label = sign_font.render("Пекарня", True, sign_text_color)
+        cheese_label = sign_font.render("Сыроварня", True, sign_text_color)
         main_tuft = load_sprite("grass.png", height=26)
         side_tuft = pygame.transform.scale(main_tuft, (19, 20))
 
@@ -66,6 +80,24 @@ def run(game: FarmGame) -> None:
             screen.blit(font.render(status, True, (255, 255, 255)), (20, 20))
 
             screen.blit(well_sprite, well_rect)
+            screen.blit(bakery_sprite, bakery_rect)
+            screen.blit(cheese_factory_sprite, cheese_factory_rect)
+
+            screen.blit(sign_sprite, bakery_sign_rect)
+            screen.blit(sign_sprite, cheese_sign_rect)
+
+            screen.blit(
+                bakery_label,
+                bakery_label.get_rect(
+                    center=(bakery_sign_rect.centerx, bakery_sign_rect.top + 14)
+                ),
+            )
+            screen.blit(
+                cheese_label,
+                cheese_label.get_rect(
+                    center=(cheese_sign_rect.centerx, cheese_sign_rect.top + 14)
+                ),
+            )
             pygame.draw.rect(screen, (63, 47, 36), water_bar)
 
             fill_height = round(water_bar.height * well.water / well.capacity)
