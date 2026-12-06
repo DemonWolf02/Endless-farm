@@ -10,7 +10,7 @@ class TestFactory(unittest.TestCase):
 
     def test_bakery_start_with_resources(self):
         """Пекарня запускается, если на складе есть яйца"""
-        self.warehouse.accept({Product.EGG: 2})
+        self.warehouse.accept({Product.EGG: 1})
         bakery= Bakery(self.warehouse)
         self.assertTrue(bakery.can_start())
         self.assertTrue(bakery.start())
@@ -25,14 +25,14 @@ class TestFactory(unittest.TestCase):
 
     def test_resources_are_taken_on_start(self):
         """При запуске производства яйца списываются со склада"""
-        self.warehouse.accept({Product.EGG: 2})
+        self.warehouse.accept({Product.EGG: 1})
         bakery = Bakery(self.warehouse)
         bakery.start()
         self.assertEqual(self.warehouse.stock[Product.EGG], 0)
 
     def test_production_finishes(self):
         """После завершения таймера выпечка поступает на склад"""
-        self.warehouse.accept({Product.EGG: 2})
+        self.warehouse.accept({Product.EGG: 1})
         bakery = Bakery(self.warehouse)
         bakery.start()
         bakery.update(12)
@@ -40,12 +40,15 @@ class TestFactory(unittest.TestCase):
         self.assertEqual(self.warehouse.stock[Product.PASTRY], 1)
         self.assertEqual(bakery.produced, 1)
 
-    def test_upgrade_reduces_production_time(self):
-        """Улучшение ускоряет следующую партию"""
+    def test_upgrade_increases_production_amount(self):
+        """Улучшение увеличивает количество продукции, но не ускоряет время"""
         bakery = Bakery(self.warehouse)
-        self.assertEqual(bakery.duration(),12)
+        self.assertEqual(bakery.duration(), 12)
         self.assertTrue(bakery.upgrade())
-        self.assertEqual(bakery.duration(),6)
+        self.assertEqual(bakery.duration(), 12)
+        source_amount, result_amount = bakery._batch_amounts()
+        self.assertEqual(source_amount, 2)
+        self.assertEqual(result_amount, 2)
 
     def test_cannot_start_while_busy(self):
         """Нельзя запустить уже работающую пекарню повторно"""
@@ -63,7 +66,7 @@ class TestFactory(unittest.TestCase):
 
     def test_production_timer_decreases(self):
         """Таймер производства уменьшается после обновления"""
-        self.warehouse.accept({Product.EGG: 2})
+        self.warehouse.accept({Product.EGG: 1})
         bakery = Bakery(self.warehouse)
         bakery.start()
         bakery.update(3)
@@ -71,7 +74,7 @@ class TestFactory(unittest.TestCase):
 
     def test_production_progress(self):
         """Прогресс производства рассчитывается правильно"""
-        self.warehouse.accept({Product.EGG: 2})
+        self.warehouse.accept({Product.EGG: 1})
         bakery = Bakery(self.warehouse)
         bakery.start()
         bakery.update(3)
@@ -80,7 +83,7 @@ class TestFactory(unittest.TestCase):
     def test_collect_delivers_waiting_batch(self):
         """Отложенная продукция поступает на склад после освобождения места"""
         warehouse = Warehouse(capacity=3)
-        warehouse.accept({Product.EGG: 2})
+        warehouse.accept({Product.EGG: 1})
         bakery = Bakery(warehouse)
         bakery.start()
         warehouse.accept({Product.MILK: 3})
@@ -98,9 +101,33 @@ class TestFactory(unittest.TestCase):
         self.assertFalse(bakery.upgrade())
         self.assertEqual(bakery.level,2)
 
+    def test_bakery_level_two_produces_two_products(self):
+        """Пекарня второго уровня производит два продукта из двух яиц за 12 секунд"""
+        self.warehouse.accept({Product.EGG: 2})
+        bakery = Bakery(self.warehouse)
+        bakery.upgrade()
+        self.assertEqual(bakery.duration(),12)
+        self.assertTrue(bakery.start())
+        self.assertEqual(self.warehouse.stock[Product.EGG], 0)
+        bakery.update(12)
+        self.assertEqual(self.warehouse.stock[Product.PASTRY], 2)
+        self.assertEqual(bakery.produced, 1)
+
+    def test_cheese_factory_level_two_produces_two_products(self):
+        """Сыроварня второго уровня производит два сыра из двух единиц молока"""
+        self.warehouse.accept({Product.MILK: 2})
+        factory = CheeseFactory(self.warehouse)
+        factory.upgrade()
+        self.assertEqual(factory.duration(), 18)
+        self.assertTrue(factory.start())
+        self.assertEqual(self.warehouse.stock[Product.MILK], 0)
+        factory.update(18)
+        self.assertEqual(self.warehouse.stock[Product.CHEESE], 2)
+        self.assertEqual(factory.produced, 1)
+
     def test_cheese_factory_production(self):
-        """Сыроварня производит сыр из трёх единиц молока."""
-        self.warehouse.accept({Product.MILK: 3})
+        """Сыроварня производит сыр из одной единицы молока"""
+        self.warehouse.accept({Product.MILK: 1})
         factory = CheeseFactory(self.warehouse)
         self.assertTrue(factory.start())
         self.assertEqual(self.warehouse.stock[Product.MILK], 0)

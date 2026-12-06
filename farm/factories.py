@@ -6,7 +6,6 @@ from farm.products import Product
 
 BASE_FACTORY_LEVEL = 1
 MAX_FACTORY_LEVEL = 2
-LEVEL_SPEED_FACTOR = 0.5
 
 
 @dataclass(frozen=True)
@@ -19,9 +18,17 @@ class Recipe:
     seconds: int
 
     def duration(self, level: int) -> int:
-        """Возращает время производства с учетом уровня завода"""
-        seconds = self.seconds * (LEVEL_SPEED_FACTOR ** (level - BASE_FACTORY_LEVEL))
-        return max(1, int(round(seconds)))
+        """Возвращает время производства, которое не зависит от уровня"""
+        return self.seconds
+
+    def amounts(self, level: int) -> tuple[int, int]:
+        """Возвращает количество сырья и продукции с учетом уровня"""
+        multiplier = max(BASE_FACTORY_LEVEL, level)
+
+        return (
+            self.source_amount * multiplier,
+            self.result_amount * multiplier
+        )
 
 
 class Factory:
@@ -43,6 +50,7 @@ class Factory:
         self._total = 0.0
         self._ready: tuple[Product, int] | None = None
         self._produced = 0
+        self._active_result_amount = 0
 
     @property
     def level(self) -> int:
@@ -76,6 +84,10 @@ class Factory:
         """Количество успешно переданных на склад партий."""
         return self._produced
 
+    def _batch_amounts(self) -> tuple[int, int]:
+        """Возвращает количество сырья и продукции с учетом уровня"""
+        return self.recipe.amounts(self._level)
+
     def duration(self) -> int:
         """Время производства на текущем уровне."""
         return self.recipe.duration(self._level)
@@ -85,26 +97,27 @@ class Factory:
         if self._busy or self._ready is not None:
             return False
 
-        cargo = {
-            self.recipe.source: self.recipe.source_amount
-        }
-        return self.warehouse.has(cargo)
+        source_amount, _ = self._batch_amounts()
+
+        return self.warehouse.has({
+            self.recipe.source: source_amount
+        })
 
 
     def start(self) -> bool:
         """Запускает производство, списывая сырьё со склада"""
         if not self.can_start():
             return False
-        cargo = {
-            self.recipe.source: self.recipe.source_amount
-        }
+        source_amount, result_amount = self._batch_amounts()
 
-        if not self.warehouse.take(cargo):
+        if not self.warehouse.take({
+            self.recipe.source: source_amount
+        }):
             return False
-
         self._busy = True
         self._total = float(self.duration())
         self._remaining = self._total
+        self._active_result_amount = result_amount
         return True
 
     def update(self, dt: float) -> None:
@@ -118,7 +131,7 @@ class Factory:
                 self._remaining = 0.0
                 self._ready = (
                     self.recipe.result,
-                    self.recipe.result_amount
+                    self._active_result_amount
                 )
         if self._ready is not None:
             self._deliver()
@@ -130,7 +143,7 @@ class Factory:
         return self._deliver()
 
     def upgrade(self) -> bool:
-        """Улучшает завод, сокращая время следующего производства"""
+        """Улучшает завод, увеличивая количество производимой продукции"""
         if self._level >= MAX_FACTORY_LEVEL:
             return False
         self._level += 1
@@ -166,7 +179,7 @@ class Bakery(Factory):
     title = "Пекарня"
     recipe = Recipe(
         source=Product.EGG,
-        source_amount=2,
+        source_amount=1,
         result=Product.PASTRY,
         result_amount=1,
         seconds=12,
@@ -179,7 +192,7 @@ class CheeseFactory(Factory):
     title = "Сыроварня"
     recipe = Recipe(
         source=Product.MILK,
-        source_amount=3,
+        source_amount=1,
         result=Product.CHEESE,
         result_amount=1,
         seconds=18,
