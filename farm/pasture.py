@@ -117,6 +117,7 @@ class FieldProduct:
 
 
 GRASS_MIN_DISTANCE = 40.0
+PRODUCT_CLICK_RADIUS = 20.0
 
 class Pasture:
     """Поле: граница, колодец и трава. Проверяет клики по своей территории."""
@@ -166,6 +167,29 @@ class Pasture:
         if not alive:
             return None
         return min(alive, key=lambda g: _distance(g.position, position))
+
+    def add_product(self, product: Product, position: Position) -> FieldProduct:
+        """Положить на поле яйцо или молоко."""
+        item = FieldProduct(product, position)
+        self.products.append(item)
+        return item
+
+    def product_at(self, position: Position) -> FieldProduct | None:
+        """Предмет под кликом. Если их несколько, берётся ближайший."""
+        hits = [
+            p for p in self.products
+            if p.is_alive and _distance(p.position, position) <= PRODUCT_CLICK_RADIUS
+        ]
+        if not hits:
+            return None
+        return min(hits, key=lambda p: _distance(p.position, position))
+
+    def remove_product(self, item: FieldProduct) -> bool:
+        """Убрать предмет с поля после того, как склад его принял."""
+        if item not in self.products:
+            return False
+        self.products.remove(item)
+        return True
 
     def update(self, dt: float) -> None:
         """Обновить таймеры и убрать исчезнувшие объекты с поля."""
