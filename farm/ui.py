@@ -5,6 +5,7 @@ import pygame
 from farm.economy import ANIMAL_PRICES
 from farm.game import ANIMAL_TYPES, FarmGame
 from farm.sprites import SPRITES_DIR, load_sprite
+from farm.products import Product
 
 
 WINDOW_SIZE = (960, 600)
@@ -49,6 +50,11 @@ def run(game: FarmGame) -> None:
             "cow": load_sprite("cow.png", height=46),
         }
 
+        field_product_sprites = {
+            Product.EGG: load_sprite("egg.png", height=22),
+            Product.MILK: load_sprite("milk.png", height=24),
+        }
+
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
         water_bar = pygame.Rect(well_rect.right + 8, well_rect.top + 8, 12, 56)
@@ -74,6 +80,8 @@ def run(game: FarmGame) -> None:
 
         warehouse_sprite = load_sprite("warehouse.png", height=100)
         warehouse_rect = warehouse_sprite.get_rect(midbottom=(385, 574))
+        warehouse_panel = pygame.Rect(300, 382, 170, 88)
+        warehouse_open = False
 
         truck_sprite = load_sprite("truck.png", height=68)
         truck_rect = truck_sprite.get_rect(midbottom=(550, 574))
@@ -101,13 +109,17 @@ def run(game: FarmGame) -> None:
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if well_rect.collidepoint(event.pos):
                         game.refill_well()
+                    elif warehouse_rect.collidepoint(event.pos):
+                        warehouse_open = not warehouse_open
+                    elif warehouse_open and warehouse_panel.collidepoint(event.pos):
+                        continue
                     else:
                         for kind, button in animal_buttons.items():
                             if button.collidepoint(event.pos):
                                 game.buy_animal(kind)
                                 break
                         else:
-                            game.water_at(event.pos)
+                            game.interact_at(event.pos)
 
             game.update(dt)
             screen.blit(background, (0, 0))
@@ -127,6 +139,13 @@ def run(game: FarmGame) -> None:
                 x, y = animal.position
                 animal_rect = sprite.get_rect(midbottom=(round(x), round(y)))
                 screen.blit(sprite, animal_rect)
+
+            for item in game.pasture.products:
+                if item.is_alive:
+                    sprite = field_product_sprites[item.product]
+                    x, y = item.position
+                    item_rect = sprite.get_rect(center=(round(x), round(y)))
+                    screen.blit(sprite, item_rect)
 
             screen.blit(well_sprite, well_rect)
             screen.blit(bakery_sprite, bakery_rect)
@@ -186,6 +205,30 @@ def run(game: FarmGame) -> None:
                 balance_label,
                 balance_label.get_rect(midleft=(394, balance_rect.centery)),
             )
+
+            if warehouse_open:
+                pygame.draw.rect(screen, hud_background, warehouse_panel, border_radius=6)
+                pygame.draw.rect(
+                    screen, hud_border_color, warehouse_panel, width=2, border_radius=6
+                )
+
+                warehouse = game.warehouse
+                title = hud_font.render(
+                    f"Склад: {warehouse.total()}/{warehouse.capacity}",
+                    True,
+                    hud_text_color,
+                )
+                screen.blit(title, (warehouse_panel.left + 12, warehouse_panel.top + 10))
+
+                stock = warehouse.stock
+                row_y = warehouse_panel.top + 59
+
+                for index, (product, icon) in enumerate(field_product_sprites.items()):
+                    x = warehouse_panel.left + 12 + index * 76
+                    count = hud_font.render(str(stock[product]), True, hud_text_color)
+                    screen.blit(icon, icon.get_rect(midleft=(x, row_y)))
+                    screen.blit(count, count.get_rect(midleft=(x + 28, row_y)))
+
             pygame.display.flip()
     finally:
         pygame.quit()

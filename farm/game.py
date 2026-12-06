@@ -5,6 +5,7 @@ from random import uniform
 from farm.economy import ANIMAL_PRICES, WATER_PRICE, Economy
 from farm.pasture import Pasture
 from farm.animals import Animal, Chicken, Cow
+from farm.warehouse import Warehouse
 
 PASTURE_BOUNDS = (220, 160, 520, 310)
 ANIMAL_TYPES = {Chicken.kind: Chicken, Cow.kind: Cow}
@@ -18,6 +19,7 @@ class FarmGame:
         self.economy = Economy(difficulty)
         self.pasture = Pasture(PASTURE_BOUNDS)
         self.animals: list[Animal] = []
+        self.warehouse = Warehouse()
 
     def buy_animal(self, kind: str) -> bool:
         """Купить животное и разместить его в центральной части пастбища."""
@@ -36,6 +38,14 @@ class FarmGame:
     def water_at(self, position: tuple[int, int]) -> None:
         """Передать координаты клика механике полива."""
         self.pasture.water(position)
+
+    def interact_at(self, position: tuple[int, int]) -> None:
+        """Собрать продукт под курсором или полить землю."""
+        item = self.pasture.product_at(position)
+        if item is None:
+            self.water_at(position)
+        elif self.warehouse.accept({item.product: 1}):
+            self.pasture.remove_product(item)
 
     def refill_well(self) -> bool:
         """Пополнить колодец до максимума за установленную цену."""
