@@ -16,7 +16,7 @@ SELL_PRICES = {
 ANIMAL_PRICES = {"chicken": 50, "cow": 120}
 FACTORY_PRICES = {"bakery": 150, "cheese_factory": 200}
 
-# Стоимсть воды и баффов
+# Стоимость воды и баффов
 WATER_PRICE = 10
 UPGRADE_PRICES = {
     "warehouse": 100,
