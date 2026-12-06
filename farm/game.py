@@ -3,7 +3,7 @@
 from farm.economy import WATER_PRICE, Economy
 from farm.pasture import Pasture
 
-PASTURE_BOUNDS = (100, 100, 760, 420)
+PASTURE_BOUNDS = (220, 160, 520, 310)
 
 
 class FarmGame:
