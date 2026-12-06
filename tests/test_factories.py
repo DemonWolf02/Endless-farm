@@ -61,6 +61,54 @@ class TestFactory(unittest.TestCase):
         with self.assertRaises(ValueError):
             bakery.update(-1)
 
+    def test_production_timer_decreases(self):
+        """Таймер производства уменьшается после обновления"""
+        self.warehouse.accept({Product.EGG: 2})
+        bakery = Bakery(self.warehouse)
+        bakery.start()
+        bakery.update(3)
+        self.assertEqual(bakery.remaining_time, 9)
+
+    def test_production_progress(self):
+        """Прогресс производства рассчитывается правильно"""
+        self.warehouse.accept({Product.EGG: 2})
+        bakery = Bakery(self.warehouse)
+        bakery.start()
+        bakery.update(3)
+        self.assertEqual(bakery.progress, 0.25)
+
+    def test_collect_delivers_waiting_batch(self):
+        """Отложенная продукция поступает на склад после освобождения места"""
+        warehouse = Warehouse(capacity=3)
+        warehouse.accept({Product.EGG: 2})
+        bakery = Bakery(warehouse)
+        bakery.start()
+        warehouse.accept({Product.MILK: 3})
+        bakery.update(12)
+        warehouse.take({Product.MILK: 1})
+        self.assertTrue(bakery.collect())
+        self.assertFalse(bakery.has_ready_batch)
+        self.assertEqual(warehouse.stock[Product.PASTRY], 1)
+        self.assertEqual(bakery.produced, 1)
+
+    def test_upgrade_max_level(self):
+        """Нельзя улучшить завод выше максимального уровня"""
+        bakery = Bakery(self.warehouse)
+        self.assertTrue(bakery.upgrade())
+        self.assertFalse(bakery.upgrade())
+        self.assertEqual(bakery.level,2)
+
+    def test_cheese_factory_production(self):
+        """Сыроварня производит сыр из трёх единиц молока."""
+        self.warehouse.accept({Product.MILK: 3})
+        factory = CheeseFactory(self.warehouse)
+        self.assertTrue(factory.start())
+        self.assertEqual(self.warehouse.stock[Product.MILK], 0)
+        factory.update(18)
+        self.assertEqual(self.warehouse.stock[Product.CHEESE], 1)
+        self.assertEqual(factory.produced, 1)
+        self.assertFalse(factory.is_busy)
+
 if __name__ == '__main__':
     unittest.main()
 

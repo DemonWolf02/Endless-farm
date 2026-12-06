@@ -81,13 +81,15 @@ class Factory:
         return self.recipe.duration(self._level)
 
     def can_start(self) -> bool:
-        """Проверяет, можно ли начать производство."""
+        """Проверяет, можно ли начать производство"""
         if self._busy or self._ready is not None:
             return False
+
         cargo = {
             self.recipe.source: self.recipe.source_amount
         }
         return self.warehouse.has(cargo)
+
 
     def start(self) -> bool:
         """Запускает производство, списывая сырьё со склада"""
