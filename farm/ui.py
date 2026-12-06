@@ -2,7 +2,8 @@
 
 import pygame
 
-from farm.game import FarmGame
+from farm.economy import ANIMAL_PRICES
+from farm.game import ANIMAL_TYPES, FarmGame
 from farm.sprites import SPRITES_DIR, load_sprite
 
 
@@ -18,9 +19,35 @@ def run(game: FarmGame) -> None:
         background_path = SPRITES_DIR.parent / "background.png"
         background = pygame.image.load(str(background_path)).convert()
         background = pygame.transform.scale(background, WINDOW_SIZE)
-        pygame.display.set_caption("Бесконечная ферма")
+        pygame.display.set_caption(f"Бесконечная ферма — {game.player}")
         clock = pygame.time.Clock()
-        font = pygame.font.SysFont("arial", 26)
+        hud_font = pygame.font.SysFont("arial", 18, bold=True)
+        hud_text_color = (64, 34, 20)
+        hud_border_color = (103, 56, 27)
+        hud_background = (248, 215, 153)
+
+        coin_icon = load_sprite("coin.png", height=24)
+        balance_rect = pygame.Rect(352, 12, 118, 46)
+        animal_buttons = {
+            "chicken": pygame.Rect(16, 12, 160, 46),
+            "cow": pygame.Rect(184, 12, 160, 46),
+        }
+        animal_icons = {
+            kind: load_sprite(f"{kind}.png", height=28)
+            for kind in animal_buttons
+        }
+        animal_labels = {
+            kind: hud_font.render(
+                f"{ANIMAL_TYPES[kind].title} · {ANIMAL_PRICES[kind]}",
+                True,
+                hud_text_color,
+            )
+            for kind in animal_buttons
+        }
+        animal_sprites = {
+            "chicken": load_sprite("chicken.png", height=34),
+            "cow": load_sprite("cow.png", height=46),
+        }
 
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
@@ -75,7 +102,12 @@ def run(game: FarmGame) -> None:
                     if well_rect.collidepoint(event.pos):
                         game.refill_well()
                     else:
-                        game.water_at(event.pos)
+                        for kind, button in animal_buttons.items():
+                            if button.collidepoint(event.pos):
+                                game.buy_animal(kind)
+                                break
+                        else:
+                            game.water_at(event.pos)
 
             game.update(dt)
             screen.blit(background, (0, 0))
@@ -90,8 +122,11 @@ def run(game: FarmGame) -> None:
                     screen.blit(grass_sprite, grass_rect)
 
             well = game.pasture.well
-            status = f"{game.player}   Монеты: {game.economy.balance}"
-            screen.blit(font.render(status, True, (255, 255, 255)), (20, 20))
+            for animal in sorted(game.animals, key=lambda animal: animal.position[1]):
+                sprite = animal_sprites[animal.kind]
+                x, y = animal.position
+                animal_rect = sprite.get_rect(midbottom=(round(x), round(y)))
+                screen.blit(sprite, animal_rect)
 
             screen.blit(well_sprite, well_rect)
             screen.blit(bakery_sprite, bakery_rect)
@@ -120,6 +155,37 @@ def run(game: FarmGame) -> None:
                 pygame.draw.rect(screen, (47, 181, 218), fill_rect)
 
             pygame.draw.rect(screen, (34, 26, 19), water_bar, width=2)
+
+            for kind, button in animal_buttons.items():
+                affordable = game.economy.balance >= ANIMAL_PRICES[kind]
+                button_color = hud_background if affordable else (194, 179, 150)
+                pygame.draw.rect(screen, button_color, button, border_radius=6)
+                pygame.draw.rect(
+                    screen, hud_border_color, button, width=2, border_radius=6
+                )
+
+                icon = animal_icons[kind]
+                label = animal_labels[kind]
+                icon_rect = icon.get_rect(midleft=(button.left + 8, button.centery))
+                label_rect = label.get_rect(midleft=(button.left + 54, button.centery))
+                screen.blit(icon, icon_rect)
+                screen.blit(label, label_rect)
+
+            balance_label = hud_font.render(
+                str(game.economy.balance), True, hud_text_color
+            )
+            pygame.draw.rect(screen, hud_background, balance_rect, border_radius=6)
+            pygame.draw.rect(
+                screen, hud_border_color, balance_rect, width=2, border_radius=6
+            )
+            screen.blit(
+                coin_icon,
+                coin_icon.get_rect(center=(374, balance_rect.centery)),
+            )
+            screen.blit(
+                balance_label,
+                balance_label.get_rect(midleft=(394, balance_rect.centery)),
+            )
             pygame.display.flip()
     finally:
         pygame.quit()
