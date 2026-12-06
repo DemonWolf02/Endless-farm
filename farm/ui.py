@@ -4,6 +4,7 @@ import pygame
 
 from farm.game import FarmGame
 from farm.economy import WATER_PRICE
+from farm.sprites import load_sprite
 
 WINDOW_SIZE = (960, 600)
 BACKGROUND_COLOR = (100, 158, 85)
@@ -18,13 +19,14 @@ def run(game: FarmGame) -> None:
         pygame.display.set_caption("Бесконечная ферма")
         clock = pygame.time.Clock()
         font = pygame.font.SysFont("arial", 26)
-        refill_button = pygame.Rect(20, 545, 260, 40)
+        well_sprite = load_sprite("well.png", height=72)
+        well_rect = well_sprite.get_rect(midbottom=(840, 100))
         refill_label = font.render(
             f"Пополнить: {WATER_PRICE}",
             True,
             (255, 255, 255),
         )
-
+        grass_sprite = load_sprite("grass.png", height=26)
         running = True
         while running:
             dt = clock.tick(FPS) / 1000.0
@@ -33,7 +35,7 @@ def run(game: FarmGame) -> None:
                 if event.type == pygame.QUIT:
                     running = False
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    if refill_button.collidepoint(event.pos):
+                    if well_rect.collidepoint(event.pos):
                         game.refill_well()
                     else:
                         game.water_at(event.pos)
@@ -43,7 +45,8 @@ def run(game: FarmGame) -> None:
             pygame.draw.rect(screen, (165, 111, 72), game.pasture.bounds)
             for patch in game.pasture.grass:
                 if patch.is_alive:
-                    pygame.draw.circle(screen, (55, 134, 55), patch.position, 10)
+                    grass_rect = grass_sprite.get_rect(center=patch.position)
+                    screen.blit(grass_sprite, grass_rect)
 
             well = game.pasture.well
             status = (
@@ -52,13 +55,14 @@ def run(game: FarmGame) -> None:
             )
             screen.blit(font.render(status, True, (255, 255, 255)), (20, 20))
 
-            pygame.draw.rect(screen, (48, 96, 142), refill_button)
+            screen.blit(well_sprite, well_rect)
             screen.blit(
                 refill_label,
-                refill_label.get_rect(center=refill_button.center),
+                refill_label.get_rect(
+                    midright=(well_rect.left - 10, well_rect.centery)
+                ),
             )
 
             pygame.display.flip()
-            clock.tick(FPS)
     finally:
         pygame.quit()
