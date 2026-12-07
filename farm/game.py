@@ -35,15 +35,11 @@ class FarmGame:
         self.animals.append(animal_type(position))
         return True
 
-    def water_at(self, position: tuple[int, int]) -> None:
-        """Передать координаты клика механике полива."""
-        self.pasture.water(position)
-
     def interact_at(self, position: tuple[int, int]) -> None:
         """Собрать продукт под курсором или полить землю."""
         item = self.pasture.product_at(position)
         if item is None:
-            self.water_at(position)
+            self.pasture.water(position)
         elif self.warehouse.accept({item.product: 1}):
             self.pasture.remove_product(item)
 
@@ -65,3 +61,8 @@ class FarmGame:
         self.pasture.update(dt)
         for animal in self.animals:
             animal.update(dt, self.pasture)
+
+        self.animals = [
+            animal for animal in self.animals
+            if animal.time_before_starvation > 0
+        ]
