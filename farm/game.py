@@ -2,13 +2,19 @@
 
 from random import uniform
 
-from farm.economy import ANIMAL_PRICES, WATER_PRICE, Economy
+from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES, WATER_PRICE, Economy
 from farm.pasture import Pasture
 from farm.animals import Animal, Chicken, Cow
 from farm.warehouse import Warehouse
+from farm.factories import MAX_FACTORY_LEVEL, Bakery, CheeseFactory, Factory
 
 PASTURE_BOUNDS = (220, 160, 520, 310)
 ANIMAL_TYPES = {Chicken.kind: Chicken, Cow.kind: Cow}
+FACTORY_TYPES = {Bakery.kind: Bakery, CheeseFactory.kind: CheeseFactory}
+FACTORY_OUTPUT_POSITIONS = {
+    Bakery.kind: ((94, 388), (139, 388), (94, 429), (139, 429)),
+    CheeseFactory.kind: ((866, 388), (821, 388), (866, 429), (821, 429)),
+}
 
 
 class FarmGame:
@@ -20,6 +26,28 @@ class FarmGame:
         self.pasture = Pasture(PASTURE_BOUNDS)
         self.animals: list[Animal] = []
         self.warehouse = Warehouse()
+        self.factories: dict[str, Factory] = {}
+
+    def buy_factory(self, kind: str) -> bool:
+        """Купить завод по цене из экономики игры."""
+        factory_type = FACTORY_TYPES.get(kind)
+        if factory_type is None or kind in self.factories:
+            return False
+        if not self.economy.spend(FACTORY_PRICES[kind]):
+            return False
+
+        self.factories[kind] = factory_type(self.warehouse)
+        return True
+
+    def upgrade_factory(self, kind: str) -> bool:
+        """Оплатить увеличение вместимости партии."""
+        factory = self.factories.get(kind)
+        if factory is None or factory.level >= MAX_FACTORY_LEVEL:
+            return False
+        if not self.economy.spend(UPGRADE_PRICES[kind]):
+            return False
+
+        return factory.upgrade()
 
     def buy_animal(self, kind: str) -> bool:
         """Купить животное и разместить его в центральной части пастбища."""
@@ -66,3 +94,18 @@ class FarmGame:
             animal for animal in self.animals
             if animal.time_before_starvation > 0
         ]
+
+        for kind, factory in self.factories.items():
+            factory.update(dt)
+            batch = factory.release_batch()
+            if batch is None:
+                continue
+
+            product, amount = batch
+            positions = FACTORY_OUTPUT_POSITIONS[kind]
+            for _ in range(amount):
+                position = next(
+                    (spot for spot in positions if self.pasture.product_at(spot) is None),
+                    positions[0],
+                )
+                self.pasture.add_product(product, position)
