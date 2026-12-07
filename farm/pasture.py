@@ -142,13 +142,13 @@ class Pasture:
             for g in self.grass
         )
 
+    def can_plant_grass(self, position: Position) -> bool:
+        """Находится ли точка в поле и достаточно ли места для травы."""
+        return self.contains(position) and not self.has_grass_near(position)
+
     def can_water(self, position: Position) -> bool:
-        """Можно ли полить: клик в поле, рядом нет травы, в колодце есть вода."""
-        return (
-            self.contains(position)
-            and not self.has_grass_near(position)
-            and self.well.has_water()
-        )
+        """Можно ли полить: есть место для травы и вода в колодце."""
+        return self.can_plant_grass(position) and self.well.has_water()
 
     def water(self, position: Position) -> GrassPatch | None:
         """Полить землю. При успехе тратит воду и возвращает новый пучок.

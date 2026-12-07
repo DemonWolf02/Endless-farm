@@ -1,6 +1,6 @@
 import unittest
 
-from farm.animals import EAT_DISTANCE, Animal,  Chicken, Cow
+from farm.animals import EAT_DISTANCE, STARVATION_SECONDS, Animal, Chicken, Cow
 from farm.pasture import Pasture
 from farm.products import Product
 
@@ -175,6 +175,52 @@ class ProductionTestCase(unittest.TestCase):  # Тесты производст�
         self.assertFalse(hen.is_hungry)
         hen.update(Chicken.produce_interval, self.pasture)
         self.assertEqual(len(self.pasture.products), 1)
+
+
+class StarvationTestCase(unittest.TestCase):  # Тесты голодания
+    def setUp(self):
+        self.pasture = Pasture((0, 0, 10000, 10000))
+
+    def test_new_animal_has_full_time(self):  # У нового животного полный запас времени
+        hen = Chicken((0, 0))
+        self.assertEqual(hen.time_before_starvation, STARVATION_SECONDS)
+
+    def test_hungry_animal_loses_time(self):  # Голодное теряет время до смерти
+        hen = Chicken((0, 0))
+        hen.update(10, self.pasture)
+        self.assertEqual(hen.time_before_starvation, STARVATION_SECONDS - 10)
+
+    def test_time_runs_out_at_limit(self):  # Через STARVATION_SECONDS время заканчивается
+        hen = Chicken((0, 0))
+        hen.update(STARVATION_SECONDS - 1, self.pasture)
+        self.assertGreater(hen.time_before_starvation, 0)
+        hen.update(1, self.pasture)
+        self.assertEqual(hen.time_before_starvation, 0)
+
+    def test_time_does_not_go_negative(self):  # Время не уходит в минус
+        hen = Chicken((0, 0))
+        hen.update(STARVATION_SECONDS * 3, self.pasture)
+        self.assertEqual(hen.time_before_starvation, 0)
+
+    def test_eating_resets_timer(self):  # Еда возвращает полный запас времени
+        hen = Chicken((0, 0))
+        hen.update(STARVATION_SECONDS - 5, self.pasture)
+        self.pasture.water((10, 0))
+        hen.update(1, self.pasture)
+        self.assertEqual(hen.time_before_starvation, STARVATION_SECONDS)
+
+    def test_fed_animal_does_not_starve(self):  # Сытое животное не голодает
+        hen = Chicken((0, 0))
+        hen.feed()
+        hen.update(Chicken.satiety_duration - 1, self.pasture)
+        self.assertEqual(hen.time_before_starvation, STARVATION_SECONDS)
+
+    def test_hunger_counts_while_walking(self):  # Таймер идёт, пока животное идёт к траве
+        hen = Chicken((0, 0))
+        self.pasture.water((5000, 0))  # идти больше минуты
+        for _ in range(int(STARVATION_SECONDS)):
+            hen.update(1, self.pasture)
+        self.assertEqual(hen.time_before_starvation, 0)
 
 
 if __name__ == "__main__":

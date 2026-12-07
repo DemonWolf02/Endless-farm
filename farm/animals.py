@@ -11,12 +11,14 @@ if TYPE_CHECKING:
     from farm.pasture import Pasture
 
 EAT_DISTANCE = 5.0
+STARVATION_SECONDS = 60.0
 
 class Animal:
     """Общий класс животного: управляет голодом и движением.
     
     Новое животное голодное. Голодное идёт по прямой к ближайшей траве и ест её,
-    после чего сыто SATIETY_DURATION секунд.
+    после чего сыто satiety_duration секунд. Если животное голодает дольше
+    STARVATION_SECONDS секунд подряд, оно погибает.
     """
 
     kind = "animal"
@@ -29,6 +31,7 @@ class Animal:
     def __init__(self, position: Position) -> None:
         self.position: Position = position
         self._satiety: float = 0.0
+        self._hungry_time: float = 0.0
         self._production_timer: float = self.produce_interval
 
     @property
@@ -42,22 +45,34 @@ class Animal:
         return self._satiety
 
     @property
+    def time_before_starvation(self) -> float:
+        """Сколько секунд животное ещё выдержит без еды."""
+        return STARVATION_SECONDS - self._hungry_time
+
+    @property
     def production_timer(self) -> float:
         """Сколько секунд сытого времени осталось до следующего продукта."""
         return self._production_timer
 
     def feed(self) -> None:
-        """Накормить животное на полный срок."""
+        """Накормить животное на полный срок и сбросить время голода."""
         self._satiety = self.satiety_duration
+        self._hungry_time = 0.0
 
     def update(self, dt: float, pasture: Pasture) -> None:
-        """Продвинуть состояние животного на dt секунд."""
-        if self.is_hungry:
-            self._seek_and_eat(dt, pasture)
-        else:
-            fed_time = min(dt, self._satiety)
+        """Продвинуть состояние животного на dt секунд.
+        
+        Сначала расходуется сытость (идёт производство), оставшееся время животное
+        голодает: идёт к траве и копит время голода. Съеденная трава его сбрасывает.
+        """
+        fed_time = min(dt, self._satiety)
+        if fed_time > 0:
             self._satiety -= fed_time
             self._produce(fed_time, pasture)
+        hungry_time = min(dt - fed_time, self.time_before_starvation)
+        if hungry_time > 0:
+            self._hungry_time += hungry_time
+            self._seek_and_eat(hungry_time, pasture)
 
     def _produce(self, dt: float, pasture: Pasture) -> None:
         """Отсчитать таймер и оставить продукт на поле, когда он закончился.
