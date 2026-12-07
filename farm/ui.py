@@ -11,6 +11,7 @@ from farm.products import Product
 
 WINDOW_SIZE = (960, 600)
 FPS = 60
+PRODUCT_BLINK_SECONDS = 5.0
 
 
 def run(game: FarmGame) -> None:
@@ -57,6 +58,12 @@ def run(game: FarmGame) -> None:
             Product.PASTRY: load_sprite("bread.png", height=24),
             Product.CHEESE: load_sprite("cheese.png", height=24),
         }
+
+        dim_product_sprites = {
+            product: sprite.copy() for product, sprite in field_product_sprites.items()
+        }
+        for sprite in dim_product_sprites.values():
+            sprite.set_alpha(95)
 
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
@@ -187,6 +194,8 @@ def run(game: FarmGame) -> None:
             for item in game.pasture.products:
                 if item.is_alive:
                     sprite = field_product_sprites[item.product]
+                    if item.remaining <= PRODUCT_BLINK_SECONDS and int(item.remaining * 4) % 2:
+                        sprite = dim_product_sprites[item.product]
                     x, y = item.position
                     item_rect = sprite.get_rect(center=(round(x), round(y)))
                     screen.blit(sprite, item_rect)
