@@ -14,6 +14,7 @@ SELL_PRICES = {
 
 # Стоимость животных и остального для покупки
 ANIMAL_PRICES = {"chicken": 100, "cow": 500}
+ANIMAL_SELL_PRICES = {kind: price // 2 for kind, price in ANIMAL_PRICES.items()}
 FACTORY_PRICES = {"bakery": 200, "cheese_factory": 800}
 
 # Стоимость воды и улучшений
@@ -35,8 +36,8 @@ def start_budget(difficulty: str) -> int:
 class Economy:
     """В принципе вся экономика. Баланс + деньги в сессии"""
 
-    def __init__(self, difficulty: str) -> None:
-        self._balance: int = start_budget(difficulty)
+    def __init__(self, difficulty: str, *, initial_balance: int | None = None) -> None:
+        self._balance = start_budget(difficulty) if initial_balance is None else initial_balance
         self._revenue: int = 0
 
     @property
