@@ -2,7 +2,8 @@
 
 import pygame
 
-from farm.economy import ANIMAL_PRICES
+from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES
+from farm.factories import MAX_FACTORY_LEVEL
 from farm.game import ANIMAL_TYPES, FarmGame
 from farm.sprites import SPRITES_DIR, load_sprite
 from farm.products import Product
@@ -53,6 +54,8 @@ def run(game: FarmGame) -> None:
         field_product_sprites = {
             Product.EGG: load_sprite("egg.png", height=22),
             Product.MILK: load_sprite("milk.png", height=24),
+            Product.PASTRY: load_sprite("bread.png", height=24),
+            Product.CHEESE: load_sprite("cheese.png", height=24),
         }
 
         well_sprite = load_sprite("well.png", height=72)
@@ -73,14 +76,41 @@ def run(game: FarmGame) -> None:
         sign_text_color = (64, 34, 20)
         bakery_label = sign_font.render("Пекарня", True, sign_text_color)
         cheese_label = sign_font.render("Сыроварня", True, sign_text_color)
-        factory_signs = (
-            (bakery_sign_rect, bakery_label),
-            (cheese_sign_rect, cheese_label),
-        )
+
+        factory_views = {
+            "bakery": (bakery_sprite, bakery_rect, bakery_sign_rect, bakery_label),
+            "cheese_factory": (
+                cheese_factory_sprite, cheese_factory_rect, cheese_sign_rect, cheese_label
+            ),
+        }
+        upgrade_arrow = load_sprite("upgrade_arrow.png", height=20)
+        factory_buttons = {
+            kind: pygame.Rect(rect.centerx - 40, rect.top - 33, 80, 27)
+            for kind, (_, rect, _, _) in factory_views.items()
+        }
+
+        def handle_factory_click(position: tuple[int, int]) -> bool:
+            for kind, (_, rect, sign_rect, _) in factory_views.items():
+                factory = game.factories.get(kind)
+                if factory_buttons[kind].collidepoint(position):
+                    if factory is None:
+                        game.buy_factory(kind)
+                    elif factory.level < MAX_FACTORY_LEVEL:
+                        game.upgrade_factory(kind)
+                    else:
+                        continue
+                    return True
+
+                if factory is not None and (
+                        rect.collidepoint(position) or sign_rect.collidepoint(position)
+                ):
+                    factory.start()
+                    return True
+            return False
 
         warehouse_sprite = load_sprite("warehouse.png", height=100)
         warehouse_rect = warehouse_sprite.get_rect(midbottom=(385, 574))
-        warehouse_panel = pygame.Rect(300, 382, 170, 88)
+        warehouse_panel = pygame.Rect(225, 382, 320, 88)
         warehouse_open = False
 
         truck_sprite = load_sprite("truck.png", height=68)
@@ -112,6 +142,8 @@ def run(game: FarmGame) -> None:
                     elif warehouse_rect.collidepoint(event.pos):
                         warehouse_open = not warehouse_open
                     elif warehouse_open and warehouse_panel.collidepoint(event.pos):
+                        continue
+                    elif handle_factory_click(event.pos):
                         continue
                     else:
                         for kind, button in animal_buttons.items():
@@ -148,20 +180,49 @@ def run(game: FarmGame) -> None:
                     screen.blit(sprite, item_rect)
 
             screen.blit(well_sprite, well_rect)
-            screen.blit(bakery_sprite, bakery_rect)
-            screen.blit(cheese_factory_sprite, cheese_factory_rect)
 
-            for sign_rect, label in factory_signs:
+            for kind, (sprite, rect, sign_rect, label) in factory_views.items():
+                factory = game.factories.get(kind)
+                if factory is not None:
+                    screen.blit(sprite, rect)
+
                 screen.blit(sign_sprite, sign_rect)
-                label_rect = label.get_rect(
-                    center=(sign_rect.centerx, sign_rect.top + 14)
-                )
+                label_rect = label.get_rect(center=(sign_rect.centerx, sign_rect.top + 14))
                 screen.blit(label, label_rect)
 
-            screen.blit(warehouse_sprite, warehouse_rect)
-            screen.blit(truck_sprite, truck_rect)
+                button = factory_buttons[kind]
+                if factory is None or factory.level < MAX_FACTORY_LEVEL:
+                    price = FACTORY_PRICES[kind] if factory is None else UPGRADE_PRICES[kind]
+                    button_color = (
+                        hud_background if game.economy.balance >= price else (194, 179, 150)
+                    )
+                    pygame.draw.rect(screen, button_color, button, border_radius=6)
+                    pygame.draw.rect(
+                        screen, hud_border_color, button, width=2, border_radius=6
+                    )
+                    price_label = hud_font.render(str(price), True, hud_text_color)
+                    if factory is None:
+                        screen.blit(price_label, price_label.get_rect(center=button.center))
+                    else:
+                        arrow_rect = upgrade_arrow.get_rect(
+                            midleft=(button.left + 5, button.centery)
+                        )
+                        screen.blit(upgrade_arrow, arrow_rect)
+                        screen.blit(
+                            price_label,
+                            price_label.get_rect(midright=(button.right - 7, button.centery)),
+                        )
+
+                if factory is not None and factory.is_busy:
+                    bar = pygame.Rect(sign_rect.centerx - 29, sign_rect.bottom + 5, 58, 8)
+                    pygame.draw.rect(screen, hud_border_color, bar)
+                    fill = bar.inflate(-4, -4)
+                    fill.width = round(fill.width * factory.progress)
+                    pygame.draw.rect(screen, (133, 192, 83), fill)
 
             pygame.draw.rect(screen, (63, 47, 36), water_bar)
+            screen.blit(warehouse_sprite, warehouse_rect)
+            screen.blit(truck_sprite, truck_rect)
 
             fill_height = round(water_bar.height * well.water / well.capacity)
             if fill_height > 0:
