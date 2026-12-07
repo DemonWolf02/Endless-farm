@@ -2,7 +2,7 @@
 
 import pygame
 
-from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES
+from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES, WATER_PRICE
 from farm.factories import MAX_FACTORY_LEVEL
 from farm.game import ANIMAL_TYPES, FarmGame
 from farm.sprites import SPRITES_DIR, load_sprite
@@ -61,6 +61,10 @@ def run(game: FarmGame) -> None:
         well_sprite = load_sprite("well.png", height=72)
         well_rect = well_sprite.get_rect(midbottom=(480, 140))
         water_bar = pygame.Rect(well_rect.right + 8, well_rect.top + 8, 12, 56)
+        well_price_rect = pygame.Rect(water_bar.right + 8, well_rect.centery - 14, 64, 28)
+        well_coin = load_sprite("coin.png", height=16)
+        well_price_label = hud_font.render(str(WATER_PRICE), True, hud_text_color)
+        well_flash = 0.0
 
         bakery_sprite = load_sprite("bakery.png", height=100)
         bakery_rect = bakery_sprite.get_rect(midbottom=(92, 320))
@@ -132,6 +136,7 @@ def run(game: FarmGame) -> None:
         running = True
         while running:
             dt = clock.tick(FPS) / 1000.0
+            well_flash = max(0.0, well_flash - dt)
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -151,6 +156,13 @@ def run(game: FarmGame) -> None:
                                 game.buy_animal(kind)
                                 break
                         else:
+                            pasture = game.pasture
+                            if (
+                                    not pasture.well.has_water()
+                                    and pasture.can_plant_grass(event.pos)
+                                    and pasture.product_at(event.pos) is None
+                            ):
+                                well_flash = 0.65
                             game.interact_at(event.pos)
 
             game.update(dt)
@@ -235,6 +247,23 @@ def run(game: FarmGame) -> None:
                 pygame.draw.rect(screen, (47, 181, 218), fill_rect)
 
             pygame.draw.rect(screen, (34, 26, 19), water_bar, width=2)
+            pygame.draw.rect(screen, hud_background, well_price_rect, border_radius=6)
+            pygame.draw.rect(
+                screen, hud_border_color, well_price_rect, width=2, border_radius=6
+            )
+            screen.blit(
+                well_coin,
+                well_coin.get_rect(center=(well_price_rect.left + 15, well_price_rect.centery)),
+            )
+            screen.blit(
+                well_price_label,
+                well_price_label.get_rect(center=(well_price_rect.left + 43, well_price_rect.centery)),
+            )
+
+            if well_flash > 0:
+                pygame.draw.rect(
+                    screen, (255, 195, 43), well_rect.inflate(10, 10), width=3, border_radius=6
+                )
 
             for kind, button in animal_buttons.items():
                 affordable = game.economy.balance >= ANIMAL_PRICES[kind]
