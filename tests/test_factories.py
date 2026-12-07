@@ -31,12 +31,15 @@ class TestFactory(unittest.TestCase):
         self.assertEqual(self.warehouse.stock[Product.EGG], 0)
 
     def test_production_finishes(self):
-        """После завершения таймера выпечка поступает на склад"""
+        """После завершения таймера выпечку забирают вручную"""
         self.warehouse.accept({Product.EGG: 1})
         bakery = Bakery(self.warehouse)
         bakery.start()
         bakery.update(12)
         self.assertFalse(bakery.is_busy)
+        self.assertTrue(bakery.has_ready_batch)
+        self.assertEqual(self.warehouse.stock[Product.PASTRY], 0)
+        self.assertTrue(bakery.collect())
         self.assertEqual(self.warehouse.stock[Product.PASTRY], 1)
         self.assertEqual(bakery.produced, 1)
 
@@ -110,6 +113,7 @@ class TestFactory(unittest.TestCase):
         self.assertTrue(bakery.start())
         self.assertEqual(self.warehouse.stock[Product.EGG], 0)
         bakery.update(12)
+        self.assertTrue(bakery.collect())
         self.assertEqual(self.warehouse.stock[Product.PASTRY], 2)
         self.assertEqual(bakery.produced, 1)
 
@@ -122,6 +126,7 @@ class TestFactory(unittest.TestCase):
         self.assertTrue(factory.start())
         self.assertEqual(self.warehouse.stock[Product.MILK], 0)
         factory.update(18)
+        self.assertTrue(factory.collect())
         self.assertEqual(self.warehouse.stock[Product.CHEESE], 2)
         self.assertEqual(factory.produced, 1)
 
@@ -132,9 +137,42 @@ class TestFactory(unittest.TestCase):
         self.assertTrue(factory.start())
         self.assertEqual(self.warehouse.stock[Product.MILK], 0)
         factory.update(18)
+        self.assertTrue(factory.collect())
         self.assertEqual(self.warehouse.stock[Product.CHEESE], 1)
         self.assertEqual(factory.produced, 1)
         self.assertFalse(factory.is_busy)
+
+    def test_upgrade_does_not_change_active_batch(self):
+        warehouse = Warehouse(capacity=5)
+        factory = CheeseFactory(warehouse)
+        warehouse.accept({Product.MILK: 3})
+        self.assertFalse(factory.start(2))
+        self.assertTrue(factory.start(1))
+        self.assertTrue(factory.upgrade())
+        factory.update(18)
+        self.assertTrue(factory.collect())
+        self.assertEqual(warehouse.stock[Product.CHEESE], 1)
+
+        self.assertTrue(factory.start(2))
+        warehouse.accept({Product.EGG: 3})
+        factory.update(18)
+        self.assertFalse(factory.collect())
+        self.assertEqual(factory.batch_size, 2)
+        warehouse.take({Product.EGG: 1})
+        self.assertTrue(factory.collect())
+        self.assertFalse(factory.collect())
+        self.assertEqual(warehouse.stock[Product.CHEESE], 3)
+
+    def test_upgraded_factory_can_start_with_one_unit(self):
+        factory = Bakery(self.warehouse)
+        self.assertTrue(factory.upgrade())
+        self.warehouse.accept({Product.EGG: 1})
+        self.assertTrue(factory.start())
+        self.assertEqual(factory.batch_size, 1)
+        factory.update(12)
+        self.assertEqual(factory.release_batch(), (Product.PASTRY, 1))
+        self.assertIsNone(factory.release_batch())
+
 
 if __name__ == '__main__':
     unittest.main()

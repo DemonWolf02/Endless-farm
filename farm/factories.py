@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from farm.products import Product
+from farm.warehouse import Warehouse
 
 BASE_FACTORY_LEVEL = 1
 MAX_FACTORY_LEVEL = 2
@@ -38,7 +39,7 @@ class Factory:
 
     recipe: Recipe
 
-    def __init__(self, warehouse, position: tuple[int, int] = (0, 0)) -> None:
+    def __init__(self, warehouse: Warehouse, position: tuple[int, int] = (0, 0)) -> None:
         if getattr(type(self), "recipe", None) is None:
             raise TypeError("У базового класса Factory нет рецепта: нужен наследник")
 
@@ -50,7 +51,7 @@ class Factory:
         self._total = 0.0
         self._ready: tuple[Product, int] | None = None
         self._produced = 0
-        self._active_result_amount = 0
+        self._batch_size = 0
 
     @property
     def level(self) -> int:
@@ -81,7 +82,7 @@ class Factory:
 
     @property
     def produced(self) -> int:
-        """Количество успешно переданных на склад партий."""
+        """Количество выпущенных партий"""
         return self._produced
 
     def _batch_amounts(self) -> tuple[int, int]:
@@ -89,39 +90,44 @@ class Factory:
         return self.recipe.amounts(self._level)
 
     def duration(self) -> int:
-        """Время производства на текущем уровне."""
+        """Время производства на текущем уровне"""
         return self.recipe.duration(self._level)
 
+    @property
+    def batch_size(self) -> int:
+        """Количество изделий в текущей партии"""
+        return self._batch_size
+
+    @property
+    def available_batch_size(self) -> int:
+        """Сколько изделий можно запустить одновременно с имеющимся сырьём"""
+        if self.is_busy or self.has_ready_batch:
+            return 0
+        stock = self.warehouse.stock[self.recipe.source]
+        max_source, _ = self._batch_amounts()
+        return min(max_source, stock) // self.recipe.source_amount
+
     def can_start(self) -> bool:
-        """Проверяет, можно ли начать производство"""
-        if self._busy or self._ready is not None:
+        """Проверить, хватает ли сырья хотя бы на одно изделие"""
+        return self.available_batch_size > 0
+
+    def start(self, batch_size: int | None = None) -> bool:
+        """Запустить партию, списав нужное сырьё со склада"""
+        available = self.available_batch_size
+        amount = available if batch_size is None else batch_size
+        if not 1 <= amount <= available:
             return False
-
-        source_amount, _ = self._batch_amounts()
-
-        return self.warehouse.has({
-            self.recipe.source: source_amount
-        })
-
-
-    def start(self) -> bool:
-        """Запускает производство, списывая сырьё со склада"""
-        if not self.can_start():
+        source_amount, _ = self.recipe.amounts(amount)
+        if not self.warehouse.take({self.recipe.source: source_amount}):
             return False
-        source_amount, result_amount = self._batch_amounts()
-
-        if not self.warehouse.take({
-            self.recipe.source: source_amount
-        }):
-            return False
+        self._batch_size = amount
         self._busy = True
         self._total = float(self.duration())
         self._remaining = self._total
-        self._active_result_amount = result_amount
         return True
 
     def update(self, dt: float) -> None:
-        """Обновляет таймер производства и пытается передать продукцию"""
+        """Обновляет таймер производства. Готовая партия ждёт сбора"""
         if dt < 0:
             raise ValueError("Время dt не может быть отрицательным")
         if self._busy:
@@ -131,16 +137,23 @@ class Factory:
                 self._remaining = 0.0
                 self._ready = (
                     self.recipe.result,
-                    self._active_result_amount
+                    self.recipe.result_amount * self.batch_size,
                 )
-        if self._ready is not None:
-            self._deliver()
 
     def collect(self) -> bool:
         """Пытается забрать готовую партию и передать её на склад"""
         if self._ready is None:
             return False
         return self._deliver()
+
+    def release_batch(self) -> tuple[Product, int] | None:
+        """Передать готовую партию для размещения на поле"""
+        batch = self._ready
+        if batch is not None:
+            self._ready = None
+            self._batch_size = 0
+            self._produced += 1
+        return batch
 
     def upgrade(self) -> bool:
         """Улучшает завод, увеличивая количество производимой продукции"""
@@ -150,7 +163,7 @@ class Factory:
         return True
 
     def _deliver(self) -> bool:
-        """Передаёт готовую продукцию на склад."""
+        """Передаёт готовую продукцию на склад"""
         if self._ready is None:
             return False
         product, amount = self._ready
@@ -159,8 +172,7 @@ class Factory:
         }
         if not self.warehouse.accept(cargo):
             return False
-        self._ready = None
-        self._produced += 1
+        self.release_batch()
         return True
 
     def __repr__(self) -> str:
@@ -187,7 +199,7 @@ class Bakery(Factory):
 
 
 class CheeseFactory(Factory):
-    """Сыроварня: производит сыр из молока."""
+    """Сыроварня: производит сыр из молока"""
     kind = "cheese_factory"
     title = "Сыроварня"
     recipe = Recipe(
