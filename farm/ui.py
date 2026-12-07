@@ -12,6 +12,7 @@ from farm.products import Product
 WINDOW_SIZE = (960, 600)
 FPS = 60
 PRODUCT_BLINK_SECONDS = 5.0
+GRASS_DRY_SECONDS = 6.0
 
 
 def run(game: FarmGame) -> None:
@@ -127,18 +128,17 @@ def run(game: FarmGame) -> None:
         truck_sprite = load_sprite("truck.png", height=68)
         truck_rect = truck_sprite.get_rect(midbottom=(550, 574))
 
-        main_tuft = load_sprite("grass.png", height=26)
-        side_tuft = pygame.transform.scale(main_tuft, (19, 20))
-        grass_sprite = pygame.Surface((54, 44), pygame.SRCALPHA)
+        def make_grass_sprite(filename: str) -> pygame.Surface:
+            main_tuft = load_sprite(filename, height=26)
+            side_tuft = pygame.transform.scale(main_tuft, (19, 20))
+            sprite = pygame.Surface((54, 44), pygame.SRCALPHA)
+            for position in ((8, 0), (28, 7), (0, 18), (35, 22)):
+                sprite.blit(side_tuft, position)
+            sprite.blit(main_tuft, (14, 18))
+            return sprite
 
-        # Задний ряд.
-        grass_sprite.blit(side_tuft, (8, 0))
-        grass_sprite.blit(side_tuft, (28, 7))
-
-        # Передний ряд перекрывает основания задних пучков.
-        grass_sprite.blit(side_tuft, (0, 18))
-        grass_sprite.blit(side_tuft, (35, 22))
-        grass_sprite.blit(main_tuft, (14, 18))
+        grass_sprite = make_grass_sprite("grass.png")
+        dry_grass_sprite = make_grass_sprite("grass_dry.png")
 
         running = True
         while running:
@@ -181,8 +181,11 @@ def run(game: FarmGame) -> None:
             )
             for patch in grass_patches:
                 if patch.is_alive:
-                    grass_rect = grass_sprite.get_rect(center=patch.position)
-                    screen.blit(grass_sprite, grass_rect)
+                    sprite = grass_sprite
+                    if patch.remaining <= GRASS_DRY_SECONDS:
+                        sprite = dry_grass_sprite
+                    grass_rect = sprite.get_rect(center=patch.position)
+                    screen.blit(sprite, grass_rect)
 
             well = game.pasture.well
             for animal in sorted(game.animals, key=lambda animal: animal.position[1]):
