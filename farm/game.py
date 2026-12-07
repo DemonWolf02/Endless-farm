@@ -6,6 +6,7 @@ from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES, WATER_PR
 from farm.pasture import Pasture
 from farm.animals import Animal, Chicken, Cow
 from farm.warehouse import Warehouse
+from farm.truck import Truck
 from farm.factories import MAX_FACTORY_LEVEL, Bakery, CheeseFactory, Factory
 
 PASTURE_BOUNDS = (220, 160, 520, 310)
@@ -25,8 +26,10 @@ class FarmGame:
         self.economy = Economy(difficulty)
         self.pasture = Pasture(PASTURE_BOUNDS)
         self.animals: list[Animal] = []
+        self.truck = Truck()
         self.warehouse = Warehouse()
         self.factories: dict[str, Factory] = {}
+
 
     def buy_factory(self, kind: str) -> bool:
         """Купить завод по цене из экономики игры."""
@@ -84,9 +87,22 @@ class FarmGame:
         well.refill(missing_water)
         return True
 
+    def send_truck(self) -> bool:
+        return self.truck.send(self.warehouse)
+
+    def upgrade_truck(self) -> bool:
+        if not self.truck.can_upgrade:
+            return False
+        if not self.economy.spend(UPGRADE_PRICES["truck"]):
+            return False
+        return self.truck.upgrade()
+
     def update(self, dt: float) -> None:
         """Обновить состояние фермы за dt секунд."""
         self.pasture.update(dt)
+        revenue = self.truck.update(dt)
+        if revenue > 0:
+            self.economy.earn(revenue)
         for animal in self.animals:
             animal.update(dt, self.pasture)
 
