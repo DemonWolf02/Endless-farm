@@ -3,10 +3,11 @@
 from random import uniform
 
 from farm.economy import ANIMAL_PRICES, FACTORY_PRICES, UPGRADE_PRICES, WATER_PRICE, Economy
-from farm.pasture import Pasture
+from farm.pasture import MAX_WELL_LEVEL, Pasture
 from farm.animals import Animal, Chicken, Cow
-from farm.warehouse import Warehouse
+from farm.warehouse import MAX_LEVEL as MAX_WAREHOUSE_LEVEL, Warehouse
 from farm.truck import Truck
+from farm.products import Product
 from farm.factories import MAX_FACTORY_LEVEL, Bakery, CheeseFactory, Factory
 
 PASTURE_BOUNDS = (220, 160, 520, 310)
@@ -66,13 +67,16 @@ class FarmGame:
         self.animals.append(animal_type(position))
         return True
 
-    def interact_at(self, position: tuple[int, int]) -> None:
-        """Собрать продукт под курсором или полить землю."""
+    def interact_at(self, position: tuple[int, int]) -> bool | None:
+        """Вернуть результат сбора или None при клике по земле."""
         item = self.pasture.product_at(position)
         if item is None:
             self.pasture.water(position)
-        elif self.warehouse.accept({item.product: 1}):
-            self.pasture.remove_product(item)
+            return None
+        if not self.warehouse.accept({item.product: 1}):
+            return False
+        self.pasture.remove_product(item)
+        return True
 
     def refill_well(self) -> bool:
         """Пополнить колодец до максимума за установленную цену."""
@@ -87,10 +91,44 @@ class FarmGame:
         well.refill(missing_water)
         return True
 
-    def send_truck(self) -> bool:
-        return self.truck.send(self.warehouse)
+    def send_truck(
+        self, *, cargo: dict[Product, int] | None = None,
+        animals: dict[str, int] | None = None,
+    ) -> bool:
+        """Отправить груз и убрать с фермы погруженных животных."""
+        loaded_animals = []
+        for kind, amount in (animals or {}).items():
+            available = [animal for animal in self.animals if animal.kind == kind]
+            if not 0 < amount <= len(available):
+                return False
+            loaded_animals.extend(available[:amount])
+
+        if not self.truck.send(self.warehouse, cargo=cargo, animals=animals):
+            return False
+
+        for animal in loaded_animals:
+            self.animals.remove(animal)
+        return True
+
+    def upgrade_warehouse(self) -> bool:
+        """Оплатить расширение склада."""
+        if self.warehouse.level >= MAX_WAREHOUSE_LEVEL:
+            return False
+        if not self.economy.spend(UPGRADE_PRICES["warehouse"]):
+            return False
+        return self.warehouse.upgrade()
+
+    def upgrade_well(self) -> bool:
+        """Оплатить увеличение запаса воды."""
+        well = self.pasture.well
+        if well.level >= MAX_WELL_LEVEL:
+            return False
+        if not self.economy.spend(UPGRADE_PRICES["well"]):
+            return False
+        return well.upgrade()
 
     def upgrade_truck(self) -> bool:
+        """Купить улучшение машины, если она на ферме и хватает денег."""
         if not self.truck.can_upgrade:
             return False
         if not self.economy.spend(UPGRADE_PRICES["truck"]):
