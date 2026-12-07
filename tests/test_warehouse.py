@@ -38,19 +38,19 @@ class WarehouseTestCase(unittest.TestCase):
         self.assertEqual(w.stock[Product.CHEESE], 2) # Остаток не изменился
 
     def test_upgrade_increases_capacity(self): # Улучшение увеличивает вместимость
-        w = Warehouse(capacity=100)
+        w = Warehouse()
         self.assertEqual(w.level, 0)
+        self.assertEqual(w.capacity, 50)
         self.assertTrue(w.upgrade())
         self.assertEqual(w.level, 1)
-        self.assertEqual(w.capacity, 150) # 100 + 50
+        self.assertEqual(w.capacity, 100)
 
     def test_upgrade_max_level(self): # Нельзя улучшить выше максимума
         w = Warehouse()
-        for _ in range(5): # MAX_LEVEL = 5
-            w.upgrade()
-        self.assertEqual(w.level, 5)
-        self.assertFalse(w.upgrade()) # Шестой раз вернет False
-        self.assertEqual(w.capacity, 350) # 100 + 5*50
+        self.assertTrue(w.upgrade())
+        self.assertFalse(w.upgrade())
+        self.assertEqual(w.level, 1)
+        self.assertEqual(w.capacity, 100)
 
 
 if __name__ == "__main__":

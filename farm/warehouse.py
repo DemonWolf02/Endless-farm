@@ -2,9 +2,9 @@
 from .products import Product
 
 
-DEFAULT_CAPACITY = 100
+DEFAULT_CAPACITY = 50
 CAPACITY_PER_UPGRADE = 50
-MAX_LEVEL = 5
+MAX_LEVEL = 1
 
 
 class Warehouse:
@@ -36,7 +36,7 @@ class Warehouse:
 
     def free_space(self) -> int:
         """Сколько ещё влезет"""
-        return self._capacity - self.total()
+        return max(0, self._capacity - self.total())
 
     def can_accept(self, cargo: dict[Product, int]) -> bool:
         """Влезет ли вся партия целиком"""
