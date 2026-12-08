@@ -62,10 +62,10 @@ py -3.12 -m venv .venv
 
 ## HTML-документация
 
-Команда сборки Sphinx:
+В [docs/](docs/) находятся руководство по проекту и справочник модулей. Соберите HTML-документацию командой:
 
 ```powershell
 .\.venv\Scripts\python.exe -m sphinx -b html docs docs/_build/html
 ```
 
-Сейчас файлы Sphinx в `docs/` пустые. Команда создаёт HTML без содержимого, а Sphinx предупреждает, что `modules.rst` не включён в оглавление. Для готовой документации нужно заполнить `conf.py`, `index.rst` и `modules.rst` и подключить список модулей к оглавлению в `index.rst`.
+После сборки откройте `docs/_build/html/index.html` в браузере.
