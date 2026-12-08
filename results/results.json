@@ -1,0 +1,52 @@
+[
+  {
+    "player": "HESOYAM",
+    "difficulty": "normal",
+    "finished_at": "2026-12-08T20:46:35+03:00",
+    "duration_seconds": 18.05,
+    "revenue": 0,
+    "balance": 200,
+    "sold_products": {},
+    "farm_state": {
+      "animals": {
+        "chicken": 1
+      },
+      "factories": {},
+      "warehouse": {
+        "egg": 0,
+        "milk": 0,
+        "pastry": 0,
+        "cheese": 0
+      },
+      "warehouse_capacity": 50,
+      "well_water": 4,
+      "truck_level": 1,
+      "truck_in_transit": false
+    }
+  },
+  {
+    "player": "HESOYAM",
+    "difficulty": "normal",
+    "finished_at": "2026-12-08T20:46:45+03:00",
+    "duration_seconds": 4.03,
+    "revenue": 0,
+    "balance": 200,
+    "sold_products": {},
+    "farm_state": {
+      "animals": {
+        "chicken": 1
+      },
+      "factories": {},
+      "warehouse": {
+        "egg": 0,
+        "milk": 0,
+        "pastry": 0,
+        "cheese": 0
+      },
+      "warehouse_capacity": 50,
+      "well_water": 4,
+      "truck_level": 1,
+      "truck_in_transit": false
+    }
+  }
+]

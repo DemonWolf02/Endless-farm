@@ -20,6 +20,12 @@ class Truck:
         self._animals: dict[str, int] = {}
         self._remaining = 0.0
         self._legacy_bonus = 0
+        self._sold_products: dict[Product, int] = {}
+
+    @property
+    def sold_products(self) -> dict[Product, int]:
+        """Вернуть количество товаров, проданных за текущий запуск."""
+        return self._sold_products.copy()
 
     @property
     def is_traveling(self) -> bool:
@@ -107,6 +113,8 @@ class Truck:
         ) + sum(
             ANIMAL_SELL_PRICES[kind] * amount for kind, amount in self._animals.items()
         ) + self._legacy_bonus
+        for product, amount in self._cargo.items():
+            self._sold_products[product] = self._sold_products.get(product, 0) + amount
         self._cargo.clear()
         self._animals.clear()
         self._legacy_bonus = 0

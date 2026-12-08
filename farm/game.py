@@ -10,6 +10,8 @@ from farm.truck import Truck
 from farm.products import Product
 from farm.factories import MAX_FACTORY_LEVEL, Bakery, CheeseFactory, Factory
 
+TEST_PLAYER = "HESOYAM"
+TEST_START_BALANCE = 100000
 PASTURE_BOUNDS = (220, 160, 520, 310)
 ANIMAL_TYPES = {Chicken.kind: Chicken, Cow.kind: Cow}
 FACTORY_TYPES = {Bakery.kind: Bakery, CheeseFactory.kind: CheeseFactory}
@@ -24,6 +26,9 @@ class FarmGame:
 
     def __init__(self, player: str, difficulty: str) -> None:
         self.player = player
+        self.difficulty = difficulty
+        initial_balance = TEST_START_BALANCE if player == TEST_PLAYER else None
+        self.economy = Economy(difficulty, initial_balance=initial_balance)
         self.economy = Economy(difficulty)
         self.pasture = Pasture(PASTURE_BOUNDS)
         self.animals: list[Animal] = []
