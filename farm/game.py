@@ -29,7 +29,6 @@ class FarmGame:
         self.difficulty = difficulty
         initial_balance = TEST_START_BALANCE if player == TEST_PLAYER else None
         self.economy = Economy(difficulty, initial_balance=initial_balance)
-        self.economy = Economy(difficulty)
         self.pasture = Pasture(PASTURE_BOUNDS)
         self.animals: list[Animal] = []
         self.truck = Truck()

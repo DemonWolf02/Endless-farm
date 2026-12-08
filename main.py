@@ -48,7 +48,6 @@ def main() -> None:
             "truck_in_transit": game.truck.is_traveling,
         },
     )
-    run(FarmGame(args.player, args.difficulty))
 
 
 if __name__ == "__main__":
