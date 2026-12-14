@@ -14,5 +14,4 @@ venv/
 docs/_build/
 
 # Сохранения игровых сессий
-results/saves/
-results/results.json
+results/
